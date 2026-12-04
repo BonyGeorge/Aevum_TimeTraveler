@@ -1,0 +1,63 @@
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Optional
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class SafetyRating(str, Enum):
+    SAFE = "safe"
+    CAUTION = "caution"
+    BLOCKED = "blocked"
+
+
+class ConversationExchange(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+        validate_assignment=True,
+    )
+
+    conversation_id: str = Field(min_length=1)
+    turn_number: int = Field(ge=1)
+    era_id: str = Field(min_length=1)
+    persona_id: str = Field(min_length=1)
+    prompt_version: str = Field(min_length=1)
+    user_prompt: str = Field(min_length=1)
+    response: Optional[str] = None
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    safety_rating: Optional[SafetyRating] = None
+
+
+class Conversation(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+        validate_assignment=True,
+    )
+
+    conversation_id: str = Field(min_length=1)
+    era_id: str = Field(min_length=1)
+    persona_id: str = Field(min_length=1)
+    prompt_version: str = Field(min_length=1)
+    started_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    ended_at: Optional[datetime] = None
+    exchanges: list[ConversationExchange] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_exchanges(self) -> "Conversation":
+        turn_numbers = [exchange.turn_number for exchange in self.exchanges]
+
+        if len(turn_numbers) != len(set(turn_numbers)):
+            raise ValueError("turn_number values must be unique within a conversation")
+
+        for exchange in self.exchanges:
+            if exchange.conversation_id != self.conversation_id:
+                raise ValueError("exchange conversation_id must match its conversation")
+            
+            if exchange.era_id != self.era_id or exchange.persona_id != self.persona_id:
+                raise ValueError("exchange era_id and persona_id must match its conversation")
+
+        if self.ended_at is not None and self.ended_at < self.started_at:
+            raise ValueError("ended_at must be after started_at")
+
+        return self
