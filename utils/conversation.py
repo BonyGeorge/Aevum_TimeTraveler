@@ -13,7 +13,6 @@ class SafetyRating(str, Enum):
 class ConversationExchange(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
-        str_strip_whitespace=True,
         validate_assignment=True,
     )
 
@@ -31,7 +30,6 @@ class ConversationExchange(BaseModel):
 class Conversation(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
-        str_strip_whitespace=True,
         validate_assignment=True,
     )
 
