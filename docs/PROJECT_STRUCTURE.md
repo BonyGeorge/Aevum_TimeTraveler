@@ -12,4 +12,4 @@ This structure follows the proposal for a Python/Streamlit AI Time Travel Simula
 - `tests/` - future checks for app behavior and conversation requirements.
 - `outputs/demo-conversations/` - sample conversations or demonstration exports.
 
-The current interface includes three destinations, character selection, a conversation preview, suggested prompts, and an in-session journal. Connect a language model to replace the offline reply preview. Keep research sources and citations with the notes they support. Do not place credentials or API keys in this project; configure those outside tracked files.
+The current interface includes three destinations, character selection, multi-turn generated conversations, suggested prompts, and an in-session journal. The app passes completed conversation history to the model through `utils/llm.py` and stores the active conversation in Streamlit session state. Keep research sources and citations with the notes they support. Do not commit credentials or API keys; load them from an ignored `.env` file.

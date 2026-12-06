@@ -1,7 +1,19 @@
-﻿import random
-from datetime import datetime
+"""Aevum: a Streamlit front end for the AI time-travel conversation prototype."""
 
+import html
+import re
+import sys
+import uuid
+from datetime import datetime
+from pathlib import Path
 import streamlit as st
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from utils.conversation import Conversation, ConversationExchange
+from utils.llm import LLM
 
 st.set_page_config(page_title="Aevum — History, in conversation", page_icon="⌛", layout="wide")
 
@@ -23,6 +35,115 @@ ERAS = {
     }, "suggestions": ["How has London changed?", "What can the telegraph do?", "Where do you go to escape the city?"]},
 }
 
+ERA_IDS = {
+    "Ancient Egypt": "ancient-egypt",
+    "Medieval Europe": "medieval-europe",
+    "Victorian London": "victorian-london",
+}
+
+
+@st.cache_resource(show_spinner=False)
+def get_llm():
+    """Return the shared LLM client, created once per server process."""
+    return LLM(model_kwargs={"temperature": 0.7, "max_tokens": 360})
+
+
+def persona_id_for(character):
+    """Map a display name such as ``"Merit"`` to its persona id."""
+    return character.strip().lower().replace(" ", "-")
+
+
+def reset_conversation(clear_character=False):
+    """Clear the active conversation and destination.
+
+    Args:
+        clear_character: Also deselect the current character.
+    """
+    st.session_state.conversation = None
+    st.session_state.active_destination = None
+    st.session_state.pop("pending_question", None)
+    if clear_character:
+        st.session_state.selected_character = None
+
+
+def start_conversation(era, character):
+    """Create a fresh conversation for an era and character."""
+    era_id = ERA_IDS[era]
+    persona_id = persona_id_for(character)
+    llm = get_llm()
+
+    return Conversation(
+        conversation_id=f"conv-{uuid.uuid4().hex[:12]}",
+        era_id=era_id,
+        persona_id=persona_id,
+        prompt_version=llm.get_prompt_version(era_id, persona_id),
+    )
+
+
+def ensure_conversation(era, character):
+    """Return the current conversation, replacing it if era or character changed."""
+    era_id = ERA_IDS[era]
+    persona_id = persona_id_for(character)
+    conversation = st.session_state.conversation
+
+    if (
+        conversation is None
+        or conversation.era_id != era_id
+        or conversation.persona_id != persona_id
+    ):
+        conversation = start_conversation(era, character)
+        st.session_state.conversation = conversation
+    return conversation
+
+
+def conversation_messages(conversation):
+    """Flatten a conversation's exchanges into chat messages for rendering."""
+    if conversation is None:
+        return []
+
+    messages = []
+    for exchange in sorted(conversation.exchanges, key=lambda item: item.turn_number):
+        messages.append({"role": "user", "content": exchange.user_prompt})
+        if exchange.response:
+            messages.append({"role": "assistant", "content": exchange.response})
+    return messages
+
+
+def shorten(text, limit):
+    """Collapse whitespace and trim text to ``limit`` characters.
+
+    Whole sentences are kept where possible so the result does not end
+    mid-word; otherwise the text is hard-truncated with an ellipsis.
+    """
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+
+    result = ""
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        candidate = f"{result} {sentence}".strip()
+        if len(candidate) > limit:
+            break
+        result = candidate
+
+    return result or f"{text[: limit - 1].rstrip()}…"
+
+
+def add_journal_note(era, character, prompt, response):
+    """Append a short session-journal entry for one successful exchange."""
+    st.session_state.journal.append(
+        {
+            "era": era,
+            "character": character,
+            "note": (
+                f"You asked {character}: “{shorten(prompt, 80)}”\n"
+                f"{character} replied: “{shorten(response, 140)}”"
+            ),
+            "time": datetime.now().strftime("%b %d · %H:%M"),
+        }
+    )
+
+
 st.markdown("""<style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
 :root{--bg:#10120f;--line:#292c25;--ink:#f2efe6;--muted:#99998e;--gold:#d8b477}
@@ -41,21 +162,11 @@ html,body,[class*="css"]{font-family:'DM Sans',sans-serif}.stApp{background:radi
 @media(max-width:750px){.hero-mark{right:1%;top:8%;font-size:5rem;opacity:.09}.block-container{padding-top:1rem}.persona-card{min-height:148px}}
 </style>""", unsafe_allow_html=True)
 
-if "messages" not in st.session_state: st.session_state.messages = []
+if "conversation" not in st.session_state: st.session_state.conversation = None
 if "journal" not in st.session_state: st.session_state.journal = []
 if "active_destination" not in st.session_state: st.session_state.active_destination = None
 if "selected_character" not in st.session_state: st.session_state.selected_character = None
-
-
-def demo_reply(era, character, question):
-    """Offline UI preview until an AI model is configured."""
-    name = character
-    place = ERAS[era]["place"].lower()
-    return random.choice([
-        f"That is a thoughtful question. Here in {place}, the answer depends a little on who you ask. From where I stand, it is woven into the ordinary parts of the day. What part would you like to know more about?",
-        f"Let me think about that. People around me have their own stories, and mine is only one of them. I can tell you what I have seen here in {place}, but I would not claim to speak for everyone.",
-        f"I am glad you asked. The small details of a place often say as much as its grand events. From my life in {place}, I would start with the people and the routines we share. What else are you curious about?",
-    ])
+if "last_era" not in st.session_state: st.session_state.last_era = None
 
 with st.sidebar:
     st.markdown('<div class="brand">aevum<span>.</span></div><div class="eyebrow">A small window through time</div>', unsafe_allow_html=True)
@@ -63,19 +174,27 @@ with st.sidebar:
     st.markdown('<div class="section-label">YOUR DESTINATION</div>', unsafe_allow_html=True)
     era = st.selectbox("Time period", list(ERAS), label_visibility="collapsed")
     data = ERAS[era]
+
+    if st.session_state.last_era is None:
+        st.session_state.last_era = era
+    elif st.session_state.last_era != era:
+        st.session_state.last_era = era
+        reset_conversation(clear_character=True)
+
     st.markdown('<div class="section-label">CONVERSATION MOOD</div>', unsafe_allow_html=True)
     scene = st.selectbox("Conversation style", ["Just passing through", "Ask about daily life", "A curious what-if"], label_visibility="collapsed")
     st.markdown('<div class="journal-card"><span class="journal-time">A note from the archive</span><br><br>Each person is an imagined character. Their voice opens a door to the past; it is not a substitute for historical sources.</div>', unsafe_allow_html=True)
     if st.button("↺  Start a new journey", use_container_width=True):
-        st.session_state.messages = []
-        st.session_state.selected_character = None
+        reset_conversation(clear_character=True)
         st.rerun()
     st.markdown('<div class="section-label">TRAVEL JOURNAL</div>', unsafe_allow_html=True)
     if st.session_state.journal:
         for item in reversed(st.session_state.journal[-3:]):
-            st.markdown(f'<div class="journal-card"><span class="journal-time">{item["time"]} · {item["era"]}</span><br>{item["note"]}</div>', unsafe_allow_html=True)
+            meta = html.escape(f'{item["time"]} · {item["era"]}')
+            note = html.escape(item["note"]).replace("\n", "<br>")
+            st.markdown(f'<div class="journal-card"><span class="journal-time">{meta}</span><br>{note}</div>', unsafe_allow_html=True)
     else:
-        st.caption("Moments you save will appear here.")
+        st.caption("A short note will appear after each reply.")
 
 st.markdown('<div class="hero"><div class="eyebrow">A living history experience &nbsp; / &nbsp; 03 destinations</div><h1>History has a<br>human side.</h1><p>Step into another time. Meet someone who lives there. Start with the question you have always wanted to ask.</p><div class="hero-mark">⌁</div></div>', unsafe_allow_html=True)
 st.markdown(f'<div class="destination"><div class="destination-head"><span class="destination-icon">{data["icon"]}</span><div><div class="destination-title">{era}</div><div class="era-meta">{data["place"]} &nbsp; · &nbsp; {data["date"]}</div></div></div><div class="dest-line"></div><span class="count">CHOOSE A VOICE &nbsp; / &nbsp; THREE PEOPLE, THREE PERSPECTIVES</span></div>', unsafe_allow_html=True)
@@ -87,7 +206,9 @@ for index, (person, details) in enumerate(data["people"].items()):
     with persona_cols[index]:
         st.markdown(f'<div class="persona-card {"selected" if selected else ""}"><div class="persona-icon">{icon}</div><div class="persona-name">{person}</div><div class="persona-role">{role}</div><div class="persona-desc">{description}</div></div>', unsafe_allow_html=True)
         if st.button("In conversation ✓" if selected else f"Meet {person}", key=f"persona_{era}_{person}", type="primary" if selected else "secondary", use_container_width=True):
-            st.session_state.selected_character = person
+            if st.session_state.selected_character != person:
+                st.session_state.selected_character = person
+                reset_conversation()
             st.rerun()
 
 character = st.session_state.selected_character
@@ -97,14 +218,31 @@ if character not in data["people"]:
 else:
     destination = (era, character)
     if st.session_state.active_destination != destination:
-        st.session_state.messages = []
+        st.session_state.conversation = None
         st.session_state.active_destination = destination
+
+    conversation = st.session_state.conversation
+    messages = conversation_messages(conversation)
     role = data["people"][character][0]
-    st.markdown(f'<div class="chat-shell"><div class="chat-head"><div class="chat-title">In conversation with {character}</div><div class="chat-status">● {role.upper()}</div></div>', unsafe_allow_html=True)
-    if not st.session_state.messages:
+    assistant_avatar = {
+        "Ancient Egypt": "🏺",
+        "Medieval Europe": "📜",
+        "Victorian London": "🎩",
+    }[era]
+    turn_count = len(conversation.exchanges) if conversation else 0
+    if turn_count:
+        status = f"● {turn_count} TURN{'S' if turn_count != 1 else ''}"
+    else:
+        status = f"● {role.upper()}"
+
+    st.markdown(f'<div class="chat-shell"><div class="chat-head"><div class="chat-title">In conversation with {character}</div><div class="chat-status">{status}</div></div>', unsafe_allow_html=True)
+    if not messages:
         st.markdown(f'<div class="empty-state"><div class="empty-icon">{data["people"][character][2]}</div><div class="empty-title">{character} is here.</div><div class="empty-copy">Try one of these, or ask anything you like.</div></div>', unsafe_allow_html=True)
-    for message in st.session_state.messages:
-        with st.chat_message(message["role"], avatar="◉" if message["role"] == "assistant" else "✦"):
+    for message in messages:
+        with st.chat_message(
+            message["role"],
+            avatar=assistant_avatar if message["role"] == "assistant" else "🧑",
+        ):
             st.markdown(message["content"])
     st.markdown('</div>', unsafe_allow_html=True)
     prompt_cols = st.columns(3, gap="small")
@@ -116,24 +254,37 @@ else:
     typed = st.chat_input(f"Ask {character} about life in {era}…")
     prompt = typed or st.session_state.pop("pending_question", None)
     if prompt:
-        st.session_state.messages.extend([
-            {"role": "user", "content": prompt},
-            {"role": "assistant", "content": demo_reply(era, character, prompt)},
-        ])
-        st.rerun()
+        prompt = prompt.strip()
+        if prompt:
+            try:
+                with st.spinner(f"{character} is considering your question…"):
+                    conversation = ensure_conversation(era, character)
+                    reply = get_llm().generate_response(
+                        user_prompt=prompt,
+                        era_id=conversation.era_id,
+                        persona_id=conversation.persona_id,
+                        history=conversation.exchanges,
+                    )
+            except Exception:
+                st.error(
+                    "The archive could not be reached. Check the model configuration and try again."
+                )
+            else:
+                exchange = ConversationExchange(
+                    conversation_id=conversation.conversation_id,
+                    turn_number=len(conversation.exchanges) + 1,
+                    era_id=conversation.era_id,
+                    persona_id=conversation.persona_id,
+                    prompt_version=conversation.prompt_version,
+                    user_prompt=prompt,
+                    response=reply,
+                )
+                conversation.exchanges = [*conversation.exchanges, exchange]
+                st.session_state.conversation = conversation
+                add_journal_note(era, character, prompt, reply)
+                st.rerun()
 
-st.markdown('<div class="section-label">PIN A MOMENT TO YOUR TRAVEL JOURNAL</div>', unsafe_allow_html=True)
-note_col, button_col = st.columns([4, 1])
-with note_col:
-    note = st.text_input("Journal note", placeholder="A detail from this journey you want to remember…", label_visibility="collapsed")
-with button_col:
-    save_disabled = not bool(character)
-    if st.button("✦  Save moment", use_container_width=True, type="primary", disabled=save_disabled):
-        if note.strip():
-            st.session_state.journal.append({"era": era, "character": character, "note": note.strip(), "time": datetime.now().strftime("%b %d · %H:%M")})
-            st.success("Saved to your travel journal.")
-        else:
-            st.warning("Write a short note first.")
+st.caption("A short note from each exchange is added to your session journal automatically.")
 
 st.markdown("<br><hr>", unsafe_allow_html=True)
-st.caption("AEVUM  ·  AN INTERACTIVE HISTORY PROTOTYPE  ·  CHARACTER DIALOGUE IS AN OFFLINE UI PREVIEW")
+st.caption("AEVUM  ·  AN INTERACTIVE HISTORY PROTOTYPE  ·  CHARACTER DIALOGUE IS AI-GENERATED · HISTORICAL FIGURES ARE IMAGINED")

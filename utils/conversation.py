@@ -1,3 +1,5 @@
+"""Pydantic models for a conversation and the exchanges that make it up."""
+
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional
@@ -5,12 +7,20 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class SafetyRating(str, Enum):
+    """Safety classification for a single exchange's response."""
+
     SAFE = "safe"
     CAUTION = "caution"
     BLOCKED = "blocked"
 
 
 class ConversationExchange(BaseModel):
+    """One turn: the visitor's prompt plus the character's reply.
+
+    Exchanges are immutable in identity terms: the era, persona, and prompt
+    version recorded here must match the conversation that owns them.
+    """
+
     model_config = ConfigDict(
         extra="forbid",
         validate_assignment=True,
@@ -28,6 +38,8 @@ class ConversationExchange(BaseModel):
 
 
 class Conversation(BaseModel):
+    """A dialogue with one character, scoped to a single era and persona."""
+
     model_config = ConfigDict(
         extra="forbid",
         validate_assignment=True,
@@ -43,6 +55,15 @@ class Conversation(BaseModel):
 
     @model_validator(mode="after")
     def validate_exchanges(self) -> "Conversation":
+        """Validate that exchanges belong to this conversation.
+
+        Turn numbers must be unique, each exchange's ids must match the
+        conversation, and ``ended_at`` cannot precede ``started_at``.
+
+        Raises:
+            ValueError: If any of those checks fail.
+        """
+
         turn_numbers = [exchange.turn_number for exchange in self.exchanges]
 
         if len(turn_numbers) != len(set(turn_numbers)):
@@ -51,7 +72,7 @@ class Conversation(BaseModel):
         for exchange in self.exchanges:
             if exchange.conversation_id != self.conversation_id:
                 raise ValueError("exchange conversation_id must match its conversation")
-            
+
             if exchange.era_id != self.era_id or exchange.persona_id != self.persona_id:
                 raise ValueError("exchange era_id and persona_id must match its conversation")
 

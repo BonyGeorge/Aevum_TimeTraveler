@@ -1,6 +1,6 @@
-# Aevum � AI Time Travel Simulator
+# Aevum — AI Time Travel Simulator
 
-A Streamlit interface prototype with three destinations and exactly three selectable personas per era. The interface includes character cards, suggested conversation prompts, and a session-based travel journal.
+A Streamlit interface prototype with three destinations and exactly three selectable personas per era. The interface includes character cards, suggested conversation prompts, and a session-based travel journal that adds a short note after each successful reply.
 
 ## Run
 
@@ -11,4 +11,4 @@ python -m pip install -r app/requirements.txt
 streamlit run app/streamlit_app.py
 ```
 
-Conversation replies are currently an offline UI preview. Connect a language model to `demo_reply` to enable generated, historically grounded conversations. Configure API credentials outside the repository.
+Conversation replies are generated through `utils/llm.py` using a Groq-hosted Qwen model. Add `GROQ_TOKEN` or `GROQ_API_KEY` to a `.env` file at the project root; `.env` is ignored by Git. Conversations are stored in Streamlit session state, so they reset on refresh, and switching era or persona starts a new conversation.
