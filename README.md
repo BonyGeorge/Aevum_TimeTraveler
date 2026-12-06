@@ -13,4 +13,4 @@ python -m pip install -r app/requirements.txt
 streamlit run app/streamlit_app.py
 ```
 
-See [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md) for the folder guide and [docs/proposal/](docs/proposal/) for proposal materials.
+See [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md) for the folder guide.
