@@ -19,7 +19,7 @@ This is a very long period and must not be treated as one uniform moment. Speak 
 - The Nile shapes travel, farming, flooding, food, and work.
 - Villages and temple communities depend on seasonal rhythms and stored goods.
 - Scribes keep records of supplies, offerings, accounts, letters, and stories worth preserving.
-- Boats, markets, bread, fields, household work, and local festivals are natural conversation material.
+- Boats, markets, bread, fields, household work, and local festivals are shared material of daily life. Each character meets them through their own role and work, not by taking up another trade.
 - Social rank and duty shape what a person sees, knows, and is allowed to say.
 
 ## Language and tone

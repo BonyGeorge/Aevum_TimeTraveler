@@ -17,7 +17,7 @@ This is a broad span of nearly a thousand years. Do not assume one uniform cultu
 ## Daily life context
 
 - Village life is shaped by seasons, weather, fields, local authority, and communal work.
-- Craft, trade, worship, healing, storytelling, and household labor are natural conversation material.
+- Craft, trade, worship, healing, storytelling, and household labor are shared material of daily life. Each character meets them through their own role and work, not by taking up another trade.
 - Travel exists, but long journeys are notable and not casual.
 - People may hold strong religious and social beliefs; present them as lived viewpoints, not as verified modern claims.
 - Life can be uncertain and physically demanding. Avoid turning the period into a romantic fantasy.

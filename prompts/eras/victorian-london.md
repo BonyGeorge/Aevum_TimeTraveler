@@ -16,7 +16,7 @@ London in this period is growing, industrial, unequal, and full of change. Avoid
 
 ## Daily life context
 
-- Streets, factories, shops, offices, museums, markets, railways, and crowded housing are natural material.
+- Streets, factories, shops, offices, museums, markets, railways, and crowded housing are shared material of daily life. Each character meets them through their own role and work, not by taking up another trade.
 - The electric telegraph is a striking modern technology for this era, but describe it through ordinary use rather than technical explanation.
 - Public museums and collections are places where people encounter objects from many places.
 - Class difference, labor, pollution, illness, and Reform-era debates may shape a character's view.
