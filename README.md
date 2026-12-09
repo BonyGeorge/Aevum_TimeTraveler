@@ -1,4 +1,4 @@
-# AI Time Travel Simulator
+# Aevum: AI Time Travel Simulator
 
 An interactive historical role-play experience for exploring past eras through AI-generated character conversations.
 
