@@ -181,9 +181,7 @@ with st.sidebar:
         st.session_state.last_era = era
         reset_conversation(clear_character=True)
 
-    st.markdown('<div class="section-label">CONVERSATION MOOD</div>', unsafe_allow_html=True)
-    scene = st.selectbox("Conversation style", ["Just passing through", "Ask about daily life", "A curious what-if"], label_visibility="collapsed")
-    st.markdown('<div class="journal-card"><span class="journal-time">A note from the archive</span><br><br>Each person is an imagined character. Their voice opens a door to the past; it is not a substitute for historical sources.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="journal-card"><span class="journal-time">A note from the archive</span><br><br>Each persona is an imagined character. It\'s voice opens a door to the past; it is not a substitute for historical sources.</div>', unsafe_allow_html=True)
     if st.button("↺  Start a new journey", use_container_width=True):
         reset_conversation(clear_character=True)
         st.rerun()
@@ -196,7 +194,7 @@ with st.sidebar:
     else:
         st.caption("A short note will appear after each reply.")
 
-st.markdown('<div class="hero"><div class="eyebrow">A living history experience &nbsp; / &nbsp; 03 destinations</div><h1>History has a<br>human side.</h1><p>Step into another time. Meet someone who lives there. Start with the question you have always wanted to ask.</p><div class="hero-mark">⌁</div></div>', unsafe_allow_html=True)
+st.markdown('<div class="hero"><div class="eyebrow">A living history experience &nbsp; / &nbsp; 03 destinations</div><h1>Breathing Life into the Past</h1><p>Step into another time. Meet someone who lives there. Start with the question you have always wanted to ask.</p><div class="hero-mark">⌁</div></div>', unsafe_allow_html=True)
 st.markdown(f'<div class="destination"><div class="destination-head"><span class="destination-icon">{data["icon"]}</span><div><div class="destination-title">{era}</div><div class="era-meta">{data["place"]} &nbsp; · &nbsp; {data["date"]}</div></div></div><div class="dest-line"></div><span class="count">CHOOSE A VOICE &nbsp; / &nbsp; THREE PEOPLE, THREE PERSPECTIVES</span></div>', unsafe_allow_html=True)
 
 persona_cols = st.columns(3, gap="medium")
@@ -214,7 +212,7 @@ for index, (person, details) in enumerate(data["people"].items()):
 character = st.session_state.selected_character
 if character not in data["people"]:
     character = None
-    st.markdown('<div class="chat-shell"><div class="chat-head"><div class="chat-title">Your conversation</div><div class="chat-status">● READY WHEN YOU ARE</div></div><div class="empty-state"><div class="empty-icon">⌁</div><div class="empty-title">Choose a voice to begin.</div><div class="empty-copy">Meet one of the people above and start your journey.</div></div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="chat-shell"><div class="chat-head"><div class="chat-title">Your conversation</div><div class="chat-status">● READY WHEN YOU ARE</div></div><div class="empty-state"><div class="empty-icon">⌁</div><div class="empty-title">Choose a voice to begin.</div><div class="empty-copy">Choose one of the personas above and start your journey.</div></div></div>', unsafe_allow_html=True)
 else:
     destination = (era, character)
     if st.session_state.active_destination != destination:
