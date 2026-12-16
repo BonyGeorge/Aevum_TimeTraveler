@@ -12,7 +12,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from utils.conversation import Conversation, ConversationExchange
+from utils.conversation import Citation, Conversation, ConversationExchange
 from utils.llm import LLM
 
 st.set_page_config(page_title="Aevum — History, in conversation", page_icon="⌛", layout="wide")
@@ -45,7 +45,7 @@ ERA_IDS = {
 @st.cache_resource(show_spinner=False)
 def get_llm():
     """Return the shared LLM client, created once per server process."""
-    return LLM(model_kwargs={"temperature": 0.7, "max_tokens": 360})
+    return LLM(model_kwargs={"temperature": 0.2, "max_tokens": 360})
 
 
 def persona_id_for(character):
@@ -105,8 +105,43 @@ def conversation_messages(conversation):
     for exchange in sorted(conversation.exchanges, key=lambda item: item.turn_number):
         messages.append({"role": "user", "content": exchange.user_prompt})
         if exchange.response:
-            messages.append({"role": "assistant", "content": exchange.response})
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": exchange.response,
+                    "citations": [citation.model_dump() for citation in exchange.citations],
+                }
+            )
     return messages
+
+
+def render_citations(citations):
+    """Render source citations in the UI (never in character voice)."""
+    if not citations:
+        return
+    with st.expander("Sources", expanded=False):
+        for citation in citations:
+            authors = ", ".join(citation.get("source_authors", []))
+            meta = citation.get("source_title", "Source")
+            if authors:
+                meta += f" - {authors}"
+            section = citation.get("section", "")
+            page = citation.get("page", "")
+            if section:
+                meta += f" | {section}"
+            if page:
+                meta += f", p. {page}"
+            st.markdown(f"**{meta}**")
+            url = citation.get("source_url")
+            if url:
+                st.caption(url)
+            excerpt = citation.get("excerpt", "")
+            if excerpt:
+                st.caption(f'Excerpt: "{excerpt}"')
+
+            license_name = citation.get("license")
+            if license_name:
+                st.caption(f"License: {license_name}")
 
 
 def shorten(text, limit):
@@ -242,6 +277,8 @@ else:
             avatar=assistant_avatar if message["role"] == "assistant" else "🧑",
         ):
             st.markdown(message["content"])
+            if message["role"] == "assistant":
+                render_citations(message.get("citations", []))
     st.markdown('</div>', unsafe_allow_html=True)
     prompt_cols = st.columns(3, gap="small")
     for index, suggestion in enumerate(data["suggestions"]):
@@ -255,9 +292,9 @@ else:
         prompt = prompt.strip()
         if prompt:
             try:
-                with st.spinner(f"{character} is considering your question…"):
+                with st.spinner(f"{character} is considering your question..."):
                     conversation = ensure_conversation(era, character)
-                    reply = get_llm().generate_response(
+                    result = get_llm().generate_response(
                         user_prompt=prompt,
                         era_id=conversation.era_id,
                         persona_id=conversation.persona_id,
@@ -268,6 +305,8 @@ else:
                     "The archive could not be reached. Check the model configuration and try again."
                 )
             else:
+                reply = result["reply"]
+                citations = [Citation(**item) for item in result.get("citations", [])]
                 exchange = ConversationExchange(
                     conversation_id=conversation.conversation_id,
                     turn_number=len(conversation.exchanges) + 1,
@@ -276,6 +315,8 @@ else:
                     prompt_version=conversation.prompt_version,
                     user_prompt=prompt,
                     response=reply,
+                    source_ids=result.get("source_ids", []),
+                    citations=citations,
                 )
                 conversation.exchanges = [*conversation.exchanges, exchange]
                 st.session_state.conversation = conversation

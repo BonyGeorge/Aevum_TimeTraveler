@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
@@ -12,6 +13,21 @@ class SafetyRating(str, Enum):
     SAFE = "safe"
     CAUTION = "caution"
     BLOCKED = "blocked"
+
+
+class Citation(BaseModel):
+    """A resolved source citation shown by the UI (never by the character)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    passage_id: str = Field(min_length=1)
+    source_title: str = Field(min_length=1)
+    source_authors: list[str] = Field(default_factory=list)
+    source_url: str = Field(min_length=1)
+    section: str = Field(min_length=1)
+    page: str = Field(min_length=1)
+    license: Optional[str] = None
+    excerpt: str = Field(min_length=1)
 
 
 class ConversationExchange(BaseModel):
@@ -35,6 +51,8 @@ class ConversationExchange(BaseModel):
     response: Optional[str] = None
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     safety_rating: Optional[SafetyRating] = None
+    source_ids: list[str] = Field(default_factory=list)
+    citations: list[Citation] = Field(default_factory=list)
 
 
 class Conversation(BaseModel):

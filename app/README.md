@@ -12,3 +12,5 @@ streamlit run app/streamlit_app.py
 ```
 
 Conversation replies are generated through `utils/llm.py` using a Groq-hosted Qwen model. Add `GROQ_TOKEN` or `GROQ_API_KEY` to a `.env` file at the project root; `.env` is ignored by Git. Conversations are stored in Streamlit session state, so they reset on refresh, and switching era or persona starts a new conversation.
+
+For grounded answers, `utils/rag.py` retrieves supporting passages from `sources/passages/` (era-filtered keyword overlap, conservative min-score gate) and passes them as background reference notes. When the model returns validated source IDs for that turn, the UI shows a "Sources" panel; the character never cites sources. See `docs/RAG.md`.

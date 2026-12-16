@@ -1,8 +1,8 @@
 # Passage corpus (starter)
 
-Hand-picked excerpts from the source books in `sources/`, formatted so a RAG layer could load
-them and show a citation for each answer. This is **data, not app code** — nothing in `app/` or
-`utils/` was changed.
+Hand-picked excerpts from the source books in `sources/`, formatted for the app's RAG layer.
+`utils/rag.py` loads these passages, retrieves era/persona-relevant candidates, and the UI shows
+citations only for validated source IDs returned by the model.
 
 ## What's here
 
