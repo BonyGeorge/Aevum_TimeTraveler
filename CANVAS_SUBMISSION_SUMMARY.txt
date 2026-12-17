@@ -1,0 +1,16 @@
+Canvas submission summary (Aevum: AI Time Travel Simulator — Abanoub Alam)
+
+OneDrive folder (all materials):
+https://uofstthomasmn-my.sharepoint.com/:f:/r/personal/lami6174_stthomas_edu/_layouts/15/onedrive.aspx?id=%2Fpersonal%2Flami6174%5Fstthomas%5Fedu%2FDocuments%2F767FinalProject&share=cgq%5FSDvbfh0qR7ja6V4eVokKEgUD2t47%2D8vUJgG1KhVN6N%2DP%2Dw
+
+Materials included in OneDrive:
+- Final writeup (revised after feedback): 2026_Fall_SEIS_767__Conversational_AI__AbanoubAlam_after_feedback.pdf
+- Presentation slides (revised after feedback): aevum_presentation_after_feedback.pptx
+- Demo video: [add uploaded video filename]
+- Project code/resources: Aevum project zip (code + prompts + sources/passages + docs + tests; .env excluded, .env.example included)
+
+Code repository:
+https://github.com/BonyGeorge/Aevum_TimeTraveler
+
+Brief summary:
+Aevum is a Streamlit-based AI Time Travel Simulator where users chat with 9 imagined characters across Ancient Egypt, Medieval Europe, and Victorian London. It uses layered prompts, 6-turn conversation memory, Pydantic state models, and a Groq-hosted Qwen model. After feedback, it also includes lightweight RAG over 29 curated OpenStax passages with validated source IDs and a UI Sources panel (character never cites; no citation on no-support/malformed output).
